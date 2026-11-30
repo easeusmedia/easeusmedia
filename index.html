@@ -3545,7 +3545,7 @@ body{
       events: {
         onReady: function(){ ready = true; if (inView && !saveData) start(); if (wantSound) start(true); },
         onStateChange: function(e){
-          if (e.data === YT.PlayerState.PLAYING) { card.classList.add('live'); sound.hidden = !player.isMuted(); }
+          if (e.data === YT.PlayerState.PLAYING) { card.classList.add('live'); sound.hidden = heard; }
           if (e.data === YT.PlayerState.ENDED) { card.classList.remove('live'); sound.hidden = true; }
         }
       }
@@ -3556,13 +3556,23 @@ body{
   // has happened; where it is unknown (older browsers) we try and see.
   var touched = function(){ return navigator.userActivation ? navigator.userActivation.hasBeenActive : false; };
   var going = function(st){ return st === YT.PlayerState.PLAYING || st === YT.PlayerState.BUFFERING; };
+  // Whether this browser will let the page make a sound right now. The player
+  // cannot be asked: when Chrome refuses, YouTube quietly plays muted and still
+  // reports itself unmuted. An AudioContext tells the truth: running if sound
+  // is allowed, suspended if not.
+  var audioAllowed = function(){
+    if (touched()) return true;
+    try { var C = window.AudioContext || window.webkitAudioContext; var ctx = new C(); var ok = ctx.state === 'running'; ctx.close(); return ok; } catch (e) { return false; }
+  };
+  var heard = false;   /* sound confirmed on */
 
   // play with sound; if the browser holds it back, play muted and offer sound
   var checking = 0;
   function start(force){
     if (!ready) return;
+    heard = force || audioAllowed();
     try { player.unMute(); player.setVolume(100); player.playVideo(); } catch (e) { return; }
-    if (force || touched()) return;        /* sound is allowed: leave it to play */
+    if (heard) return;                     /* sound is allowed: leave it to play */
     clearTimeout(checking);
     checking = setTimeout(function(){
       /* held back: it never got going (unstarted, cued or paused), so play muted;
@@ -3578,26 +3588,26 @@ body{
   // browser records the activation, so that is caught too; YouTube pauses on
   // that click, so it is set playing again.
   var wake = function(){
-    if (!ready || !player.isMuted()) return;
+    if (!ready || heard) return;
     if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;   /* a scroll's touch, not a tap */
-    clearTimeout(checking); player.unMute(); player.setVolume(100); sound.hidden = true;
+    heard = true; clearTimeout(checking); player.unMute(); player.setVolume(100); sound.hidden = true;
     setTimeout(function(){ if (inView && player.getPlayerState() === YT.PlayerState.PAUSED) player.playVideo(); }, 450);
   };
   ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click'].forEach(function(t){ document.addEventListener(t, wake, { capture: true, passive: true }); });
   window.addEventListener('blur', function(){ setTimeout(wake, 60); });
 
-  sound.addEventListener('click', function(){ if (!ready) return; player.unMute(); player.setVolume(100); sound.hidden = true; });
+  sound.addEventListener('click', function(){ if (!ready) return; heard = true; player.unMute(); player.setVolume(100); sound.hidden = true; });
   playBtn.addEventListener('click', function(){ wantSound = true; loadApi(function(){ build(); if (ready) start(true); }); });
 
-  // build early, play at half in view, pause when it leaves
+  // build early, play the moment any of it shows, pause once it has gone
   new IntersectionObserver(function(es, o){
     if (!es[0].isIntersecting) return;
     o.disconnect(); loadApi(build);
   }, { rootMargin: '600px 0px' }).observe(card);
   new IntersectionObserver(function(es){
-    inView = es[0].isIntersecting && es[0].intersectionRatio >= .5;
+    inView = es[0].isIntersecting;
     if (inView) { if (!saveData) start(); } else stop();
-  }, { threshold: [0, .5] }).observe(card);
+  }, { threshold: 0 }).observe(card);
 })();
 </script>
 </body>
