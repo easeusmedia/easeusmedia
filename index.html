@@ -3608,6 +3608,26 @@ body{
     inView = es[0].isIntersecting;
     if (inView) { if (!saveData) start(); } else stop();
   }, { threshold: 0 }).observe(card);
+
+  /* ?snd=1 shows what the browser and the player report, to read off a screenshot */
+  if (/[?&]snd=1/.test(location.search)) {
+    var box = document.createElement('pre');
+    box.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:9999;margin:0;padding:10px 12px;border-radius:10px;background:rgba(0,0,0,.85);color:#9fe;font:12px/1.5 ui-monospace,monospace;pointer-events:none';
+    document.body.appendChild(box);
+    setInterval(function(){
+      var ctxState = 'n/a';
+      try { var C = window.AudioContext || window.webkitAudioContext; var x = new C(); ctxState = x.state; x.close(); } catch (e) { ctxState = 'err'; }
+      var st = ready ? player.getPlayerState() : 'not ready';
+      box.textContent = [
+        'build 8c91fe2+snd',
+        'touched ' + (navigator.userActivation ? navigator.userActivation.hasBeenActive : 'n/a'),
+        'audioContext ' + ctxState,
+        'player ' + st + '  muted ' + (ready ? player.isMuted() : '-') + '  vol ' + (ready ? player.getVolume() : '-'),
+        'heard ' + heard + '  pill ' + !sound.hidden + '  inView ' + inView,
+        'tabHidden ' + document.hidden + '  ' + navigator.userAgent.replace(/^.*\) /, '').slice(0, 60)
+      ].join('\n');
+    }, 500);
+  }
 })();
 </script>
 </body>
