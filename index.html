@@ -3541,7 +3541,7 @@ body{
     if (player) return;
     player = new YT.Player('tsv-frame', {
       videoId: id, host: 'https://www.youtube-nocookie.com',
-      playerVars: { playsinline: 1, rel: 0, controls: 0, fs: 0, disablekb: 1, iv_load_policy: 3, origin: location.origin },
+      playerVars: { playsinline: 1, rel: 0, controls: 1, iv_load_policy: 3, origin: location.origin },
       events: {
         onReady: function(){ ready = true; if (inView && !saveData) start(); if (wantSound) start(true); },
         onStateChange: function(e){
@@ -3574,8 +3574,11 @@ body{
   var checking = 0;
   function start(force){
     if (!ready) return;
-    heard = force || audioAllowed();
-    try { loud(); player.playVideo(); } catch (e) { return; }
+    /* sound is turned on once; after that, whatever the viewer set on the
+       player (muted or not) is left alone when it plays again */
+    var first = !heard;
+    if (first) heard = force || audioAllowed();
+    try { if (first) loud(); player.playVideo(); } catch (e) { return; }
     if (heard) return;                     /* sound is allowed: leave it to play */
     clearTimeout(checking);
     checking = setTimeout(function(){
@@ -3625,7 +3628,7 @@ body{
       try { var C = window.AudioContext || window.webkitAudioContext; var x = new C(); ctxState = x.state; x.close(); } catch (e) { ctxState = 'err'; }
       var st = ready ? player.getPlayerState() : 'not ready';
       box.textContent = [
-        'build loud-1',
+        'build loud-2',
         'touched ' + (navigator.userActivation ? navigator.userActivation.hasBeenActive : 'n/a'),
         'audioContext ' + ctxState,
         'player ' + st + '  muted ' + (ready ? player.isMuted() : '-') + '  vol ' + (ready ? player.getVolume() : '-'),
