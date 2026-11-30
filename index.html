@@ -3587,7 +3587,7 @@ body{
   var track = document.getElementById('tsv-track');
   var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (track && !calm) {
-    var cw = 0, ch = 0, small = 1, tick = 0;
+    var cw = 0, ch = 0, small = 1, tick = 0, arrived = false;
     var ease = function(t){ t = Math.min(1, Math.max(0, t)); return t * t * (3 - 2 * t); };
     var size = function(){
       var vw = innerWidth, vh = innerHeight;
@@ -3600,13 +3600,15 @@ body{
       tick = 0;
       var r = track.getBoundingClientRect(), run = track.offsetHeight - innerHeight;
       var p = run > 0 ? Math.min(1, Math.max(0, -r.top / run)) : 0;
-      /* pinned: it springs to full at once (a transition carries it) and stays
-         through the first half; the second half of the scroll draws it back */
-      var f = p < .02 ? 0 : p <= .55 ? 1 : 1 - ease((p - .55) / .45);
+      /* it arrives full-frame: a touch under full while still below the
+         window, settling to full (a transition carries it) as it comes in,
+         and staying so through the first half of the track; the second half
+         of the scroll draws it back into its card */
+      var f = !arrived ? .94 : p <= .55 ? 1 : 1 - ease((p - .55) / .45);
       card.classList.toggle('anim', p <= .55);
       var k = small + (1 - small) * f;
       card.style.setProperty('--k', k.toFixed(4));
-      card.style.setProperty('--r', (20 * (1 - f)).toFixed(1) + 'px');
+      card.style.setProperty('--r', (!arrived ? 18 : 20 * (1 - f)).toFixed(1) + 'px');
       /* at its own size it sits just under the hero, and drifts to the middle as it grows */
       var raised = Math.min(0, -(innerHeight / 2 - (ch * small) / 2 - 104));
       card.style.setProperty('--ty', (raised * (1 - f)).toFixed(1) + 'px');
@@ -3620,6 +3622,11 @@ body{
     addEventListener('scroll', function(){ if (!tick) tick = requestAnimationFrame(frame); }, { passive: true });
     addEventListener('resize', size, { passive: true });
     size();
+    /* the moment any of it shows, it settles to full */
+    new IntersectionObserver(function(es, o){
+      if (!es[0].isIntersecting) return;
+      arrived = true; o.disconnect(); frame();
+    }, { threshold: 0 }).observe(track);
   }
 
   // build early, play at half in view, pause when it leaves
