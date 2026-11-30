@@ -2438,6 +2438,23 @@ body{
   .tsv-sound{right:10px;bottom:10px;min-height:38px;padding:0 14px;font-size:12.5px;}
 }
 @media (prefers-reduced-motion: reduce){ .tsv-sound{animation:none;} }
+
+/* ---- buttons: smaller on every device. The arrow circle was setting the
+       height (56–64px) and the side padding pushed the width out ---- */
+.btn{height:44px;padding:0 8px 0 20px;gap:8px;font-size:14.5px;line-height:1;}
+.btn .btn-arrow{width:28px;height:28px;font-size:13px;}
+.btn-lg{height:50px;padding:0 9px 0 22px;font-size:15px;}
+.btn-lg .btn-arrow{width:32px;height:32px;font-size:14px;}
+.btn-nav{height:40px;padding:0 6px 0 18px;font-size:14px;}
+.btn-nav .btn-arrow{width:26px;height:26px;font-size:12.5px;}
+.btn-ghost,.btn-ghost-line{height:44px;padding:0 14px 0 20px;}
+.route-btn{height:44px;}
+@media (max-width:760px){
+  .btn,.btn-lg,.btn-ghost,.btn-ghost-line,.route-btn{min-height:44px;}
+  /* no full-width buttons on phones: the menu's and the bottom bar's sit centred at their own width */
+  .nav-links > .btn-nav{width:auto !important;align-self:center;min-width:200px;}
+  .mobile-cta .btn{width:auto;min-width:220px;margin:0 auto;}
+}
 </style>
 
   <script type="application/ld+json">
