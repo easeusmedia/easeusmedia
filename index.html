@@ -3543,9 +3543,9 @@ body{
       videoId: id, host: 'https://www.youtube-nocookie.com',
       playerVars: { playsinline: 1, rel: 0, controls: 1, iv_load_policy: 3, origin: location.origin },
       events: {
-        onReady: function(){ ready = true; if (inView && !saveData) start(); if (wantSound) start(true); },
+        onReady: function(){ ready = true; noCaptions(); if (inView && !saveData) start(); if (wantSound) start(true); },
         onStateChange: function(e){
-          if (e.data === YT.PlayerState.PLAYING) { card.classList.add('live'); sound.hidden = heard; }
+          if (e.data === YT.PlayerState.PLAYING) { card.classList.add('live'); sound.hidden = heard; noCaptions(); }
           if (e.data === YT.PlayerState.ENDED) { card.classList.remove('live'); sound.hidden = true; }
         }
       }
@@ -3565,6 +3565,8 @@ body{
     try { var C = window.AudioContext || window.webkitAudioContext; var ctx = new C(); var ok = ctx.state === 'running'; ctx.close(); return ok; } catch (e) { return false; }
   };
   var heard = false;   /* sound confirmed on */
+  // YouTube turns its captions on by itself when a video plays muted; keep them off
+  var noCaptions = function(){ try { player.unloadModule('captions'); player.unloadModule('cc'); } catch (e) {} };
   // Force the sound on. If YouTube fell back to muted playback but still
   // believes it is unmuted, a plain unMute() changes nothing; muting first
   // and then unmuting always lands on an audible state.
