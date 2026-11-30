@@ -3606,8 +3606,9 @@ body{
   sound.addEventListener('click', function(){ if (!ready) return; heard = true; loud(); sound.hidden = true; if (!going(player.getPlayerState())) player.playVideo(); });
   playBtn.addEventListener('click', function(){ wantSound = true; loadApi(function(){ build(); if (ready) start(true); }); });
 
-  // build early; play the moment any of it is on screen; pause once it has gone
-  var needs = 0;
+  // build early; play once half of it is on screen (not a sliver), on every
+  // device; pause once it has gone
+  var needs = .5;
   new IntersectionObserver(function(es, o){
     if (!es[0].isIntersecting) return;
     o.disconnect(); loadApi(build);
@@ -3615,7 +3616,7 @@ body{
   new IntersectionObserver(function(es){
     inView = es[0].isIntersecting && es[0].intersectionRatio >= needs;
     if (inView) { if (!saveData) start(); } else stop();
-  }, { threshold: 0 }).observe(card);
+  }, { threshold: [0, .5] }).observe(card);
 })();
 </script>
 </body>
