@@ -3565,13 +3565,17 @@ body{
     try { var C = window.AudioContext || window.webkitAudioContext; var ctx = new C(); var ok = ctx.state === 'running'; ctx.close(); return ok; } catch (e) { return false; }
   };
   var heard = false;   /* sound confirmed on */
+  // Force the sound on. If YouTube fell back to muted playback but still
+  // believes it is unmuted, a plain unMute() changes nothing; muting first
+  // and then unmuting always lands on an audible state.
+  var loud = function(){ try { player.mute(); player.unMute(); player.setVolume(100); } catch (e) {} };
 
   // play with sound; if the browser holds it back, play muted and offer sound
   var checking = 0;
   function start(force){
     if (!ready) return;
     heard = force || audioAllowed();
-    try { player.unMute(); player.setVolume(100); player.playVideo(); } catch (e) { return; }
+    try { loud(); player.playVideo(); } catch (e) { return; }
     if (heard) return;                     /* sound is allowed: leave it to play */
     clearTimeout(checking);
     checking = setTimeout(function(){
@@ -3590,24 +3594,26 @@ body{
   var wake = function(){
     if (!ready || heard) return;
     if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;   /* a scroll's touch, not a tap */
-    heard = true; clearTimeout(checking); player.unMute(); player.setVolume(100); sound.hidden = true;
-    setTimeout(function(){ if (inView && player.getPlayerState() === YT.PlayerState.PAUSED) player.playVideo(); }, 450);
+    heard = true; clearTimeout(checking); loud(); sound.hidden = true;
+    setTimeout(function(){ loud(); if (inView && player.getPlayerState() === YT.PlayerState.PAUSED) player.playVideo(); }, 450);
   };
   ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click'].forEach(function(t){ document.addEventListener(t, wake, { capture: true, passive: true }); });
   window.addEventListener('blur', function(){ setTimeout(wake, 60); });
 
-  sound.addEventListener('click', function(){ if (!ready) return; heard = true; player.unMute(); player.setVolume(100); sound.hidden = true; });
+  sound.addEventListener('click', function(){ if (!ready) return; heard = true; loud(); sound.hidden = true; if (!going(player.getPlayerState())) player.playVideo(); });
   playBtn.addEventListener('click', function(){ wantSound = true; loadApi(function(){ build(); if (ready) start(true); }); });
 
-  // build early, play the moment any of it shows, pause once it has gone
+  // build early; play the moment any of it shows on desktop, at half on a
+  // phone (Abhishek, 30 Nov 2026); pause once it has gone
+  var needs = window.matchMedia && window.matchMedia('(max-width: 760px)').matches ? .5 : 0;
   new IntersectionObserver(function(es, o){
     if (!es[0].isIntersecting) return;
     o.disconnect(); loadApi(build);
   }, { rootMargin: '600px 0px' }).observe(card);
   new IntersectionObserver(function(es){
-    inView = es[0].isIntersecting;
+    inView = es[0].isIntersecting && es[0].intersectionRatio >= needs;
     if (inView) { if (!saveData) start(); } else stop();
-  }, { threshold: 0 }).observe(card);
+  }, { threshold: [0, .5] }).observe(card);
 
   /* ?snd=1 shows what the browser and the player report, to read off a screenshot */
   if (/[?&]snd=1/.test(location.search)) {
@@ -3619,7 +3625,7 @@ body{
       try { var C = window.AudioContext || window.webkitAudioContext; var x = new C(); ctxState = x.state; x.close(); } catch (e) { ctxState = 'err'; }
       var st = ready ? player.getPlayerState() : 'not ready';
       box.textContent = [
-        'build 8c91fe2+snd',
+        'build loud-1',
         'touched ' + (navigator.userActivation ? navigator.userActivation.hasBeenActive : 'n/a'),
         'audioContext ' + ctxState,
         'player ' + st + '  muted ' + (ready ? player.isMuted() : '-') + '  vol ' + (ready ? player.getVolume() : '-'),
