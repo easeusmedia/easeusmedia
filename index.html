@@ -3606,9 +3606,9 @@ body{
   sound.addEventListener('click', function(){ if (!ready) return; heard = true; loud(); sound.hidden = true; if (!going(player.getPlayerState())) player.playVideo(); });
   playBtn.addEventListener('click', function(){ wantSound = true; loadApi(function(){ build(); if (ready) start(true); }); });
 
-  // build early; play the moment any of it shows on desktop, at half on a
-  // phone (Abhishek, 30 Nov 2026); pause once it has gone
-  var needs = window.matchMedia && window.matchMedia('(max-width: 760px)').matches ? .5 : 0;
+  // build early; play once half of it is on screen, on every device
+  // (Abhishek, 30 Nov 2026); pause once it has gone
+  var needs = .5;
   new IntersectionObserver(function(es, o){
     if (!es[0].isIntersecting) return;
     o.disconnect(); loadApi(build);
@@ -3628,7 +3628,7 @@ body{
       try { var C = window.AudioContext || window.webkitAudioContext; var x = new C(); ctxState = x.state; x.close(); } catch (e) { ctxState = 'err'; }
       var st = ready ? player.getPlayerState() : 'not ready';
       box.textContent = [
-        'build loud-2',
+        'build loud-3',
         'touched ' + (navigator.userActivation ? navigator.userActivation.hasBeenActive : 'n/a'),
         'audioContext ' + ctxState,
         'player ' + st + '  muted ' + (ready ? player.isMuted() : '-') + '  vol ' + (ready ? player.getVolume() : '-'),
