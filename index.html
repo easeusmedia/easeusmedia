@@ -2403,9 +2403,9 @@ body{
   transform:translateZ(0);
 }
 .tsv-poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;transition:opacity .45s ease;}
-/* the player sits a little taller than the card, so YouTube's title and
-   control bars fall outside the rounded clip */
-.tsv-frame,.tsv-card iframe{position:absolute;left:0;top:-7%;width:100%;height:114%;border:0;}
+/* the player fills the card exactly: YouTube's own overlays (its name bar,
+   logo and share) show only on hover or pause, and must not be clipped */
+.tsv-frame,.tsv-card iframe{position:absolute;inset:0;width:100%;height:100%;border:0;}
 .tsv-frame{opacity:0;transition:opacity .45s ease;pointer-events:none;}
 .tsv-card.live .tsv-frame{opacity:1;pointer-events:auto;}
 .tsv-card.live .tsv-poster,.tsv-card.live .tsv-play{opacity:0;pointer-events:none;}
