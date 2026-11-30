@@ -3572,14 +3572,19 @@ body{
   }
   function stop(){ if (ready && going(player.getPlayerState())) player.pauseVideo(); }
 
-  // the moment the page is touched anywhere while it plays muted in view, bring the sound in
-  ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click'].forEach(function(t){
-    document.addEventListener(t, function(){
-      if (!ready || !inView || !player.isMuted() || !going(player.getPlayerState())) return;
-      if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;   /* a scroll's touch, not a tap */
-      clearTimeout(checking); player.unMute(); player.setVolume(100); sound.hidden = true;
-    }, { capture: true, passive: true });
-  });
+  // The moment the page is touched anywhere while it plays muted, bring the
+  // sound in. A click on the video itself lands in YouTube's frame and never
+  // reaches this page, but it moves focus there (the window blurs) and the
+  // browser records the activation, so that is caught too; YouTube pauses on
+  // that click, so it is set playing again.
+  var wake = function(){
+    if (!ready || !player.isMuted()) return;
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;   /* a scroll's touch, not a tap */
+    clearTimeout(checking); player.unMute(); player.setVolume(100); sound.hidden = true;
+    setTimeout(function(){ if (inView && player.getPlayerState() === YT.PlayerState.PAUSED) player.playVideo(); }, 450);
+  };
+  ['pointerdown', 'pointerup', 'touchend', 'keydown', 'click'].forEach(function(t){ document.addEventListener(t, wake, { capture: true, passive: true }); });
+  window.addEventListener('blur', function(){ setTimeout(wake, 60); });
 
   sound.addEventListener('click', function(){ if (!ready) return; player.unMute(); player.setVolume(100); sound.hidden = true; });
   playBtn.addEventListener('click', function(){ wantSound = true; loadApi(function(){ build(); if (ready) start(true); }); });
