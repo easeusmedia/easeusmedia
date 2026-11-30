@@ -3541,7 +3541,7 @@ body{
     if (player) return;
     player = new YT.Player('tsv-frame', {
       videoId: id, host: 'https://www.youtube-nocookie.com',
-      playerVars: { playsinline: 1, rel: 0, controls: 1, iv_load_policy: 3, origin: location.origin },
+      playerVars: { playsinline: 1, rel: 0, controls: 1, iv_load_policy: 3, cc_load_policy: 0, origin: location.origin },
       events: {
         onReady: function(){ ready = true; noCaptions(); if (inView && !saveData) start(); if (wantSound) start(true); },
         onStateChange: function(e){
@@ -3566,7 +3566,10 @@ body{
   };
   var heard = false;   /* sound confirmed on */
   // YouTube turns its captions on by itself when a video plays muted; keep them off
-  var noCaptions = function(){ try { player.unloadModule('captions'); player.unloadModule('cc'); } catch (e) {} };
+  var noCaptions = function(){
+    var off = function(){ try { player.setOption('captions', 'track', {}); player.unloadModule('captions'); player.unloadModule('cc'); } catch (e) {} };
+    off(); setTimeout(off, 800); setTimeout(off, 2500);   /* YouTube switches them on a moment after a muted start */
+  };
   // Force the sound on. If YouTube fell back to muted playback but still
   // believes it is unmuted, a plain unMute() changes nothing; muting first
   // and then unmuting always lands on an audible state.
