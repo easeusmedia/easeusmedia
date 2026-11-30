@@ -2390,6 +2390,54 @@ body{
 .trailer:hover::after,.pcard:hover::after{opacity:1;}
 .trailer,.pcard{transition:border-color .25s ease;}
 .trailer:hover,.pcard:hover{border-color:rgba(0,170,255,.45) !important;}
+
+/* ============================================================
+   Testimonial video, under the hero
+   ============================================================ */
+.tsv{padding:4px 0 64px;}
+.tsv-card{
+  position:relative;max-width:960px;margin:0 auto;aspect-ratio:16/9;
+  border-radius:var(--radius);overflow:hidden;
+  background:#15171C;border:1px solid rgba(255,255,255,.09);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.04), 0 30px 70px -34px rgba(0,0,0,.95);
+  transform:translateZ(0);
+}
+.tsv-poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;
+  transition:opacity .45s ease;}
+.tsv-frame,.tsv-card iframe{position:absolute;inset:0;width:100%;height:100%;border:0;}
+.tsv-frame{opacity:0;transition:opacity .45s ease;pointer-events:none;}
+.tsv-card.live .tsv-frame{opacity:1;pointer-events:auto;}
+.tsv-card.live .tsv-poster,.tsv-card.live .tsv-play{opacity:0;pointer-events:none;}
+/* the play mark on the poster: a tap here always plays with sound */
+.tsv-play{
+  position:absolute;left:50%;top:50%;width:68px;height:68px;margin:-34px 0 0 -34px;
+  display:grid;place-items:center;border:1px solid rgba(255,255,255,.22);border-radius:50%;
+  background:rgba(10,10,12,.55);color:#fff;cursor:pointer;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  box-shadow:0 18px 40px -16px rgba(0,0,0,.9);
+  transition:transform .2s ease,background .2s ease,opacity .3s ease;
+}
+.tsv-play svg{margin-left:3px;}
+.tsv-card:hover .tsv-play{transform:scale(1.06);background:rgba(0,115,230,.75);border-color:rgba(255,255,255,.3);}
+/* the sound pill, only when the browser would not start the audio itself */
+.tsv-sound{
+  position:absolute;right:14px;bottom:14px;z-index:2;
+  display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;
+  border-radius:100px;border:1px solid rgba(255,255,255,.2);
+  background:rgba(10,10,12,.62);color:#fff;font:600 13px/1 var(--font-display);cursor:pointer;
+  backdrop-filter:blur(14px) saturate(160%);-webkit-backdrop-filter:blur(14px) saturate(160%);
+  box-shadow:0 1px 0 rgba(255,255,255,.18) inset, 0 14px 30px -14px rgba(0,0,0,.9);
+  animation:tsv-pulse 2.2s ease-in-out infinite;
+}
+.tsv-sound[hidden]{display:none;}
+@keyframes tsv-pulse{0%,100%{box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 0 0 0 rgba(0,170,255,.45)}50%{box-shadow:0 1px 0 rgba(255,255,255,.18) inset,0 0 0 8px rgba(0,170,255,0)}}
+@media (max-width:760px){
+  .tsv{padding:0 0 44px;}
+  .tsv-card{border-radius:16px;}
+  .tsv-play{width:58px;height:58px;margin:-29px 0 0 -29px;}
+  .tsv-sound{right:10px;bottom:10px;min-height:38px;padding:0 14px;font-size:12.5px;}
+}
+@media (prefers-reduced-motion: reduce){ .tsv-sound{animation:none;} }
 </style>
 
   <script type="application/ld+json">
@@ -2484,6 +2532,24 @@ body{
       Book a Call <span class="btn-arrow" aria-hidden="true">→</span>
     </a>
     <p class="cta-note">You leave with a 90-day plan either way.</p>
+  </div>
+</section>
+
+
+<!-- ======================= TESTIMONIAL ======================= -->
+<section class="tsv" aria-label="Client testimonial">
+  <div class="container">
+    <div class="tsv-card reveal" id="tsv" data-yt="UlmPRgrPOWo">
+      <img class="tsv-poster" src="https://i.ytimg.com/vi/UlmPRgrPOWo/maxresdefault.jpg" alt="Courageous Leaders on working with Easeus Media" width="1280" height="720" loading="lazy" decoding="async">
+      <button type="button" class="tsv-play" id="tsv-play" aria-label="Play the testimonial">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>
+      </button>
+      <div class="tsv-frame" id="tsv-frame"></div>
+      <button type="button" class="tsv-sound" id="tsv-sound" hidden>
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        Tap for sound
+      </button>
+    </div>
   </div>
 </section>
 
@@ -3432,6 +3498,66 @@ body{
     want[0].style.setProperty('--gx',(want[1]-r.left)+'px');
     want[0].style.setProperty('--gy',(want[2]-r.top)+'px');
   }
+})();
+</script>
+<script>
+/* Testimonial: the YouTube player is built only as the card nears the screen
+   (a poster stands in until then). In view, it plays with sound when the
+   browser allows it (the visitor has already touched the page); otherwise it
+   plays muted and offers "Tap for sound". A tap on the poster always plays
+   with sound. Out of view it pauses. */
+(function(){
+  var card = document.getElementById('tsv');
+  if (!card || !('IntersectionObserver' in window)) return;
+  var id = card.getAttribute('data-yt'), sound = document.getElementById('tsv-sound'), playBtn = document.getElementById('tsv-play');
+  var player = null, ready = false, inView = false, wantSound = false, saveData = navigator.connection && navigator.connection.saveData;
+
+  function loadApi(cb){
+    if (window.YT && window.YT.Player) return cb();
+    var prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = function(){ if (prev) prev(); cb(); };
+    if (!document.querySelector('script[src*="youtube.com/iframe_api"]')) {
+      var s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.async = true; document.head.appendChild(s);
+    }
+  }
+  function build(){
+    if (player) return;
+    player = new YT.Player('tsv-frame', {
+      videoId: id, host: 'https://www.youtube-nocookie.com',
+      playerVars: { playsinline: 1, rel: 0, modestbranding: 1, controls: 1, origin: location.origin },
+      events: {
+        onReady: function(){ ready = true; if (inView && !saveData) start(); if (wantSound) start(true); },
+        onStateChange: function(e){
+          if (e.data === YT.PlayerState.PLAYING) { card.classList.add('live'); sound.hidden = !player.isMuted(); }
+          if (e.data === YT.PlayerState.ENDED) { card.classList.remove('live'); sound.hidden = true; }
+        }
+      }
+    });
+  }
+  // play with sound; if the browser holds it back, play muted and offer sound
+  function start(force){
+    if (!ready) return;
+    try { player.unMute(); player.setVolume(100); player.playVideo(); } catch (e) { return; }
+    setTimeout(function(){
+      if (player.getPlayerState() === YT.PlayerState.PLAYING) { sound.hidden = true; return; }
+      if (force) return;             /* a tap: the browser lets sound through, so just wait */
+      player.mute(); player.playVideo();   /* the pill shows once it is actually playing */
+    }, 700);
+  }
+  function stop(){ if (ready && player.getPlayerState() === YT.PlayerState.PLAYING) player.pauseVideo(); }
+
+  sound.addEventListener('click', function(){ if (!ready) return; player.unMute(); player.setVolume(100); sound.hidden = true; });
+  playBtn.addEventListener('click', function(){ wantSound = true; loadApi(function(){ build(); if (ready) start(true); }); });
+
+  // build early, play at half in view, pause when it leaves
+  new IntersectionObserver(function(es, o){
+    if (!es[0].isIntersecting) return;
+    o.disconnect(); loadApi(build);
+  }, { rootMargin: '600px 0px' }).observe(card);
+  new IntersectionObserver(function(es){
+    inView = es[0].isIntersecting && es[0].intersectionRatio >= .5;
+    if (inView) { if (!saveData) start(); } else stop();
+  }, { threshold: [0, .5] }).observe(card);
 })();
 </script>
 </body>
